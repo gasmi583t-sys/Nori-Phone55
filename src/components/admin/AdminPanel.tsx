@@ -1,7 +1,14 @@
 "use client";
 import {useEffect,useState} from "react";import {supabase,hasSupabase} from "@/lib/supabase";import type {Product} from "@/lib/types";
-const blank={name:"",brand:"",category:"smartphones",model:"",condition:"new" as "new"|"used",price:"",price_status:"normal",availability:"available",description:"",image_url:"",gallery_urls:"",ram:"",storage:"",colors:"",battery_health:"",store_notes:"",priority:"100",featured:false,published:true};
-export default function AdminPanel(){const [session,setSession]=useState<any>(null);const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [products,setProducts]=useState<Product[]>([]);const [form,setForm]=useState(blank);const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [editingId,setEditingId]=useState<string|null>(null);
+type ProductForm = {
+ name: string; brand: string; category: "smartphones" | "accessories"; model: string;
+ condition: "new" | "used"; price: string; price_status: "normal" | "updating";
+ availability: "available" | "unavailable" | "on_request"; description: string;
+ image_url: string; gallery_urls: string; ram: string; storage: string; colors: string;
+ battery_health: string; store_notes: string; priority: string; featured: boolean; published: boolean;
+};
+const blank: ProductForm = {name:"",brand:"",category:"smartphones",model:"",condition:"new",price:"",price_status:"normal",availability:"available",description:"",image_url:"",gallery_urls:"",ram:"",storage:"",colors:"",battery_health:"",store_notes:"",priority:"100",featured:false,published:true};
+export default function AdminPanel(){const [session,setSession]=useState<any>(null);const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [products,setProducts]=useState<Product[]>([]);const [form,setForm]=useState<ProductForm>(blank);const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [editingId,setEditingId]=useState<string|null>(null);
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  async function load(){if(!supabase)return;const {data,error}=await supabase.from("products").select("*").order("created_at",{ascending:false});if(error)setMessage(error.message);else setProducts((data||[]) as Product[])}
  useEffect(()=>{if(session)load()},[session]);
@@ -25,5 +32,14 @@ export default function AdminPanel(){const [session,setSession]=useState<any>(nu
 <div className="form-field" style={{gridColumn:"1/-1"}}><label>الوصف</label><textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></div>
 <div className="form-field" style={{gridColumn:"1/-1"}}><label>ملاحظات المحل</label><textarea value={form.store_notes} onChange={e=>setForm({...form,store_notes:e.target.value})}/></div>
 </div><label style={{display:"inline-flex",gap:8,marginTop:14}}><input type="checkbox" checked={form.featured} onChange={e=>setForm({...form,featured:e.target.checked})}/> منتج مميز</label><label style={{display:"inline-flex",gap:8,marginRight:18}}><input type="checkbox" checked={form.published} onChange={e=>setForm({...form,published:e.target.checked})}/> نشر المنتج</label><div><button className="btn primary" style={{marginTop:18}} disabled={busy}>حفظ المنتج</button></div></form></div>
-<h2>المنتجات الحالية ({products.length})</h2><button className="btn outline" onClick={()=>{const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nori-phone-backup.json";a.click();URL.revokeObjectURL(a.href)}}>تصدير نسخة احتياطية JSON</button><div style={{overflowX:"auto"}}><table className="admin-table"><thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>إجراء</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.category}</td><td>{p.price===null?"غير محدد":`${p.price} دج`}</td><td><div style={{display:"flex",gap:6}}><button className="btn outline" onClick={()=>{setEditingId(p.id);setForm({...blank,...p,price:p.price===null?"":String(p.price),ram:p.ram||"",storage:p.storage||"",colors:(p.colors||[]).join(", "),battery_health:p.battery_health==null?"":String(p.battery_health),gallery_urls:(p.gallery_urls||[]).join("\n"),store_notes:p.store_notes||"",priority:String(p.priority??100)})}}>تعديل</button><button className="btn outline" onClick={()=>remove(p.id)}>حذف</button></div></td></tr>)}</tbody></table></div></main></div>
+<h2>المنتجات الحالية ({products.length})</h2><button className="btn outline" onClick={()=>{const blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nori-phone-backup.json";a.click();URL.revokeObjectURL(a.href)}}>تصدير نسخة احتياطية JSON</button><div style={{overflowX:"auto"}}><table className="admin-table"><thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>إجراء</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.category}</td><td>{p.price===null?"غير محدد":`${p.price} دج`}</td><td><div style={{display:"flex",gap:6}}><button className="btn outline" onClick={()=>{setEditingId(p.id);setForm({
+ name:p.name, brand:p.brand ?? "", category:p.category === "accessories" ? "accessories" : "smartphones",
+ model:p.model ?? "", condition:p.condition, price:p.price == null ? "" : String(p.price),
+ price_status:p.price_status, availability:p.availability, description:p.description ?? "",
+ image_url:p.image_url ?? "", gallery_urls:(p.gallery_urls ?? []).join("\\n"),
+ ram:p.ram ?? "", storage:p.storage ?? "", colors:(p.colors ?? []).join(", "),
+ battery_health:p.battery_health == null ? "" : String(p.battery_health),
+ store_notes:p.store_notes ?? "", priority:String(p.priority ?? 100),
+ featured:p.featured, published:p.published ?? true
+})}}>تعديل</button><button className="btn outline" onClick={()=>remove(p.id)}>حذف</button></div></td></tr>)}</tbody></table></div></main></div>
 }

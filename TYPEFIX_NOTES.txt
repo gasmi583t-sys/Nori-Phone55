@@ -1,0 +1,1 @@
+TypeScript compatibility fix: AdminPanel now maps nullable database fields into explicit form strings instead of spreading Product records into form state. Product.published is optional to match database records and admin UI.\n
